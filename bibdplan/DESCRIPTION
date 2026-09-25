@@ -1,0 +1,23 @@
+Package: bibdplan
+Type: Package
+Title: Planning Incomplete Comparisons of Educational Technologies
+Version: 0.1.0
+Authors@R: c(
+    person("Teresa A.", "Oliveira", role = "aut"),
+    person("Elisa", "Henning", role = "aut"),
+    person("Amilcar", "Oliveira", role = "aut"),
+    person("Francisco", "Bustillos", role = c("aut", "cre"), email = "fbustillos@ucm.cl"))
+Description: Plans and analyses experiments in which each learner, or each group
+    of learners, can use only k of v educational systems. Builds balanced incomplete
+    block designs with balanced position of use, with all orders within each block,
+    or with random allocation; computes the exact precision of every pairwise
+    comparison and closed-form power for the within-learner analysis; simulates
+    designs under fatigue and carry-over; and recommends a design for a given
+    scenario.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports: crossdes, stats
+Suggests: testthat (>= 3.0.0), lme4
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0
