@@ -1,13 +1,13 @@
 """Check that every number quoted in the paper matches the R script output.
 
 Run after `Rscript bibd_elearning.R` (which writes key_values.txt):
-    python verify_all.py "../article_TAO(25-09-2026).tex"
+    python verify_all.py "../article_TAO_CMES(30-09-2026).tex"
 """
 import sys
 
 kv = dict(l.strip().split('=') for l in open('key_values.txt') if '=' in l)
 kv = {k: float(v) for k, v in kv.items()}
-tex = open(sys.argv[1] if len(sys.argv) > 1 else '../article_TAO(25-09-2026).tex', encoding='utf-8').read()
+tex = open(sys.argv[1] if len(sys.argv) > 1 else '../article_TAO_CMES(30-09-2026).tex', encoding='utf-8').read()
 
 # (key, decimals, exact string that must appear in the paper)
 checks = [
@@ -29,6 +29,10 @@ checks = [
     ('m_share100', 1, '21.3'), ('m_share0', 1, '9.7'),
     ('m_sd_min', 2, '23.30'), ('m_sd_max', 2, '39.24'),
     ('c_F_dom', 2, '1.77'), ('c_p_dom', 3, '0.136'),
+    # added 28-09-2026: effect sizes, confidence intervals, carry-over structure of the Youden order
+    ('m_tk_lwr_GM_ALG', 2, '0.36'), ('m_tk_upr_GM_ALG', 2, '26.29'), ('m_tk_half', 2, '12.96'),
+    ('m_d_within', 2, '0.57'), ('m_d_total', 2, '0.40'), ('m_fe_lo', 0, '0'), ('m_fe_hi', 2, '0.29'),
+    ('y_adj_distinct', 0, '14'), ('y_never_adj', 0, '7'), ('y_both', 0, '0'),
 ]
 for d in ('NO', 'GM', 'FSS', 'ALG', 'OTD'):
     for pre in ('raw', 'adj', 'mix'):
@@ -51,7 +55,7 @@ for pre, label in rows.items():
     ok = line in tex
     bad += not ok
     print(f'{"OK " if ok else "BAD"} row {label}')
-ok = 'only one of the ten pairs is separated' in tex
+ok = 'only one of the ten pairs is separated' in tex.lower()
 bad += not ok
 print(f'{"OK " if ok else "BAD"} n_sig_pairs text')
 # Sects. 3 (learners within groups) and 5 (simulation study): values filled from

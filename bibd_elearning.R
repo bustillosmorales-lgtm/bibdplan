@@ -132,6 +132,31 @@ mc_ <- m; fix <- rbind(c(5,"OTD",25), c(23,"GM",60), c(31,"ALG",25), c(38,"ALG",
 for (i in seq_len(nrow(fix))) mc_$score[mc_$student == fix[i,1] & mc_$domain == fix[i,2]] <- as.numeric(fix[i,3])
 tabc <- anova(lm(score ~ student + domain, data = mc_))
 
+## Effect sizes with confidence intervals (added 28-09-2026)
+## (a) Tukey simultaneous 95% intervals for the ten differences of adjusted means
+half_m <- qtukey(0.95, vm, dfEm) * se_diff_m / sqrt(2)
+prs <- t(combn(dom, 2))
+ci_m <- data.frame(pair = paste(prs[,1], prs[,2], sep = "-"),
+                   diff = cmm[prs], lwr = cmm[prs] - half_m, upr = cmm[prs] + half_m)
+cat("\nTukey 95% intervals\n"); print(ci_m, digits = 4)
+## difference as a multiple of the within-student and of the total standard deviation
+d_within_GM_ALG <- cmm["GM","ALG"] / sqrt(MSEm)
+d_total_GM_ALG  <- cmm["GM","ALG"] / sqrt(sum(vc))
+## (b) 90% and 95% interval for f_e by inverting the noncentral F (ncp = lambda v^2 f_e^2 / k)
+F_m <- tabm["domain","F value"]
+ncp_at <- function(prob) {                     # ncp such that P(F <= F_m | ncp) = prob
+  g <- function(nc) pf(F_m, vm - 1, dfEm, ncp = nc) - prob
+  if (g(0) < 0) return(0); uniroot(g, c(0, 500))$root }
+fe_of <- function(nc) sqrt(nc * km / (lm_ * vm^2))
+fe_ci95 <- c(fe_of(ncp_at(0.975)), fe_of(ncp_at(0.025)))
+cat("f_e 95% CI:", fe_ci95, "\n")
+## Youden order of Part A: adjacent ordered pairs (carry-over structure)
+adj_pairs <- unlist(lapply(1:b, function(j) paste(design[j, 1:2], design[j, 2:3], sep = ">")))
+unord <- unique(sapply(strsplit(adj_pairs, ">"), function(x) paste(sort(as.integer(x)), collapse = "-")))
+both_orders <- sum(sapply(strsplit(adj_pairs, ">"), function(x) paste(x[2], x[1], sep = ">")) %in% adj_pairs)
+cat("Youden order: adjacent ordered pairs", length(adj_pairs), " distinct pairs", length(unord),
+    " never adjacent", choose(v, 2) - length(unord), " in both orders", both_orders, "\n")
+
 ## Key values quoted in the paper (read by verify_all.py)
 key <- c(E = E7, mc = mc, exact_06_2 = power_bibd(0.6, 2), power_04_6 = power_bibd(0.4, 6),
   power_025_14 = power_bibd(0.25, 14),
@@ -154,5 +179,8 @@ key <- c(E = E7, mc = mc, exact_06_2 = power_bibd(0.6, 2), power_04_6 = power_bi
   m_durbin = T1, m_p_durbin = p_durbin, m_p_perm = p_perm,
   c_F_dom = tabc["domain","F value"], c_p_dom = tabc["domain","Pr(>F)"],
   setNames(raw_m, paste0("raw_", dom)), setNames(adj_m, paste0("adj_", dom)),
-  setNames(mix_mean, paste0("mix_", dom)))
+  setNames(mix_mean, paste0("mix_", dom)),
+  m_tk_half = half_m, m_tk_lwr_GM_ALG = ci_m$lwr[ci_m$pair == "GM-ALG"], m_tk_upr_GM_ALG = ci_m$upr[ci_m$pair == "GM-ALG"],
+  m_d_within = d_within_GM_ALG, m_d_total = d_total_GM_ALG, m_fe_lo = fe_ci95[1], m_fe_hi = fe_ci95[2],
+  y_adj_distinct = length(unord), y_never_adj = choose(v, 2) - length(unord), y_both = both_orders)
 writeLines(sprintf("%s=%.6f", names(key), key), "key_values.txt")
